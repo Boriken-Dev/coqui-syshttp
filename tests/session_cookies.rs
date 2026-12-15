@@ -521,7 +521,7 @@ fn the_public_suffix_list_refuses_a_registry_the_heuristic_does_not_know() {
 }
 
 #[test]
-fn the_cookie_settings_name_what_loosens_the_suffix_check() {
+fn the_cookie_settings_name_what_changes_the_suffix_check() {
     use coqui_syshttp::session::SessionSettings;
     assert!(SessionSettings::default().non_defaults().is_empty());
     let mut settings = SessionSettings::default();

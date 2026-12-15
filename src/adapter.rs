@@ -33,21 +33,20 @@ impl Default for AdapterSettings {
 }
 
 impl AdapterSettings {
-    /// What these settings do that is looser than the defaults: an empty list is the strict
-    /// configuration.
+    /// What these settings do that is different from the defaults: an empty list is the defaults.
     #[must_use]
     pub fn non_defaults(&self) -> alloc::vec::Vec<alloc::string::String> {
-        let mut loose = alloc::vec::Vec::new();
+        let mut differing = alloc::vec::Vec::new();
         if !self.failover {
-            loose.push(alloc::string::String::from(
+            differing.push(alloc::string::String::from(
                 "failover(false): only the first route of an answer is tried",
             ));
         }
-        loose
+        differing
     }
 }
 
-/// The lines a [`Tls`](coqui_sslcontext::Tls) gives for what it does that is looser than the
+/// The lines a [`Tls`](coqui_sslcontext::Tls) gives for what it does that is different from the
 /// defaults, in the words the other `non_defaults()` use.
 #[cfg(feature = "tls")]
 pub(crate) fn tls_non_defaults(

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Wording: `non_defaults()` lists what is different from the defaults, not what is looser; the options `token_plain_http`, `token_any_port` and `Negotiate::plain_http` keep their defaults (off).
 - The proxy half moved to [coqui-proxy](https://github.com/Boriken-Dev/coqui-proxy) and the TLS half to
   [coqui-sslcontext](https://github.com/Boriken-Dev/coqui-sslcontext). Both are re-exported at the
   paths they had (root items, `auth`, `system`, `pac`, and `tls`), and as `proxy` and `tls`.

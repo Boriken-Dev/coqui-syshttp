@@ -357,7 +357,7 @@ fn a_fixed_tls_configuration_is_used_as_given() {
 }
 
 #[test]
-fn a_tls_given_whole_is_inspected_for_what_it_loosens() {
+fn a_tls_given_whole_is_inspected_for_how_it_differs_from_the_defaults() {
     let tls = coqui_syshttp::tls::Tls::builder()
         .trust(Trust::Disabled)
         .build()

@@ -79,18 +79,18 @@ impl AgentBuilder {
         self
     }
 
-    /// What this builder does that is looser than the defaults, the TLS and the connector it was
+    /// What this builder does that is different from the defaults, the TLS and the connector it was
     /// given included.
     #[must_use]
     pub fn non_defaults(&self) -> Vec<String> {
-        let mut loose = self.adapter.non_defaults();
+        let mut differing = self.adapter.non_defaults();
         for tls in self.tls.iter().chain(self.shared_tls.as_deref()) {
-            loose.extend(crate::adapter::tls_non_defaults(tls));
+            differing.extend(crate::adapter::tls_non_defaults(tls));
         }
         if let Some(connector) = &self.connector {
-            loose.extend(connector.non_defaults());
+            differing.extend(connector.non_defaults());
         }
-        loose
+        differing
     }
 
     /// The longest the agent waits on a connection at each step, whatever `ureq`'s own timeouts

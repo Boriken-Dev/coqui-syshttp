@@ -246,24 +246,24 @@ impl UreqTransportBuilder {
         ]
     }
 
-    /// What this builder does that is looser than the defaults.
+    /// What this builder does that is different from the defaults.
     #[must_use]
     pub fn non_defaults(&self) -> Vec<String> {
-        let mut loose = self.adapter.non_defaults();
+        let mut differing = self.adapter.non_defaults();
         match &self.tls {
             TlsChoice::Trust(Trust::Disabled) => {
-                loose.push("trust(Disabled): certificates are not verified".to_string());
+                differing.push("trust(Disabled): certificates are not verified".to_string());
             }
-            TlsChoice::Fixed(tls) => loose.extend(crate::adapter::tls_non_defaults(tls)),
+            TlsChoice::Fixed(tls) => differing.extend(crate::adapter::tls_non_defaults(tls)),
             _ => {}
         }
         if let Some(connector) = &self.connector {
-            loose.extend(connector.non_defaults());
+            differing.extend(connector.non_defaults());
         }
         if let Some(auth) = &self.origin_auth {
-            loose.extend(auth.non_defaults());
+            differing.extend(auth.non_defaults());
         }
-        loose
+        differing
     }
 
     /// The transport.

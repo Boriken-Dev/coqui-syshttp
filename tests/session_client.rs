@@ -1204,17 +1204,17 @@ fn a_token_is_sent_over_https_or_to_loopback_and_not_over_plain_http() {
         sent_to(&recorder, &local, "http://localhost/").as_deref(),
         Some("Bearer abc")
     );
-    let loose = token_client(&recorder, "tokens.example", |b| b.token_plain_http(true));
+    let differing = token_client(&recorder, "tokens.example", |b| b.token_plain_http(true));
     assert_eq!(
-        sent_to(&recorder, &loose, "http://tokens.example/").as_deref(),
+        sent_to(&recorder, &differing, "http://tokens.example/").as_deref(),
         Some("Bearer abc")
     );
     assert_eq!(
-        sent_to(&recorder, &loose, "https://tokens.example/").as_deref(),
+        sent_to(&recorder, &differing, "https://tokens.example/").as_deref(),
         Some("Bearer abc")
     );
     assert!(
-        loose
+        differing
             .settings()
             .non_defaults()
             .iter()
@@ -1320,7 +1320,7 @@ fn loose_connector() -> coqui_syshttp::ProxyConnector {
 }
 
 #[test]
-fn the_builder_and_the_client_list_what_they_loosen() {
+fn the_builder_and_the_client_list_how_they_differ_from_the_defaults() {
     use coqui_syshttp::tls::{Tls, Trust};
     let plain = Client::builder().env(quiet(&[]));
     assert!(plain.non_defaults().is_empty());
@@ -1333,7 +1333,7 @@ fn the_builder_and_the_client_list_what_they_loosen() {
         .unwrap();
     let mut no_failover = coqui_syshttp::AdapterSettings::default();
     no_failover.failover = false;
-    let loose = || {
+    let differing = || {
         Client::builder()
             .env(quiet(&[]))
             .origin_auth(origin_auth.clone())
@@ -1341,12 +1341,12 @@ fn the_builder_and_the_client_list_what_they_loosen() {
             .adapter_settings(no_failover)
     };
     let has = |lines: &[String], text: &str| lines.iter().any(|line| line.contains(text));
-    let by_tls = loose().tls(tls).non_defaults();
+    let by_tls = differing().tls(tls).non_defaults();
     assert!(has(&by_tls, "trust"), "{by_tls:?}");
     assert!(has(&by_tls, "OriginAuth::plain_http"), "{by_tls:?}");
     assert!(has(&by_tls, "Negotiate::plain_http"), "{by_tls:?}");
     assert!(has(&by_tls, "failover(false)"), "{by_tls:?}");
-    let by_trust = loose().trust(Trust::Disabled);
+    let by_trust = differing().trust(Trust::Disabled);
     assert!(has(&by_trust.non_defaults(), "trust"));
     let client = by_trust.token_plain_http(true).build().unwrap();
     let lines = client.non_defaults();

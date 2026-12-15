@@ -249,48 +249,48 @@ impl SessionSettings {
         alloc::format!("coqui-syshttp/{}", crate::VERSION)
     }
 
-    /// What these settings do that is looser than the defaults, one line each; an empty list is
-    /// the strict configuration.
+    /// What these settings do that is different from the defaults, one line each; an empty list is
+    /// the defaults.
     #[must_use]
     pub fn non_defaults(&self) -> Vec<String> {
         let defaults = Self::default();
-        let mut loose = Vec::new();
+        let mut differing = Vec::new();
         if self.connect_timeout.is_none() || self.read_timeout.is_none() {
-            loose.push("timeout(None): a wait without limit".to_string());
+            differing.push("timeout(None): a wait without limit".to_string());
         }
         if self.retry.count == 0 {
-            loose.push("retries(0): no request is sent again".to_string());
+            differing.push("retries(0): no request is sent again".to_string());
         }
         if self.max_reply_bytes > defaults.max_reply_bytes {
-            loose.push(
+            differing.push(
                 "max_reply_bytes above the default: a larger reply is read whole".to_string(),
             );
         }
         if self.max_redirects > defaults.max_redirects {
-            loose.push("max_redirects above the default".to_string());
+            differing.push("max_redirects above the default".to_string());
         }
         if self.drain_bytes > defaults.drain_bytes {
-            loose
+            differing
                 .push("drain_bytes above the default: more of a redirect body is read".to_string());
         }
         if self.cookies.max_per_host > defaults.cookies.max_per_host
             || self.cookies.max_bytes > defaults.cookies.max_bytes
         {
-            loose.push("cookie bounds above the defaults".to_string());
+            differing.push("cookie bounds above the defaults".to_string());
         }
         if !self.cookies.public_suffix_list {
-            loose.push(
+            differing.push(
                 "cookies.public_suffix_list: a Domain is not checked against the Public Suffix List"
                     .to_string(),
             );
         }
         if self.tokens.plain_http {
-            loose.push("tokens.plain_http: a token may cross plain http".to_string());
+            differing.push("tokens.plain_http: a token may cross plain http".to_string());
         }
         if self.tokens.any_port {
-            loose.push("tokens.any_port: a token goes to any port of its host".to_string());
+            differing.push("tokens.any_port: a token goes to any port of its host".to_string());
         }
-        loose
+        differing
     }
 }
 

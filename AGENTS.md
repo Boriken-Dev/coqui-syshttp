@@ -88,8 +88,8 @@ I/O error of kind `PermissionDenied`.
 `non_defaults()`), taken by the builders of all three adapters as `failover(bool)`, `bad_proxy_ttl(Duration)`
 and `adapter_settings(AdapterSettings)`. Failover is only for connecting: once a request is sent, a failure is
 the caller's. Each builder's `non_defaults()` also lists what the `Tls` (key log, `Trust::Disabled`), the connector
-(`Negotiate::plain_http`) and, in the session layer, the origin login policy it was given loosen; the `reqwest`
-builders take a raw `rustls::ClientConfig` (`tls_config`), which cannot say what it loosens, so it is not inspected.
+(`Negotiate::plain_http`) and, in the session layer, the origin login policy it was given set off their defaults; the `reqwest`
+builders take a raw `rustls::ClientConfig` (`tls_config`), which cannot say how it differs from the defaults, so it is not inspected.
 
 ## Module `hyper` (feature `hyper`)
 

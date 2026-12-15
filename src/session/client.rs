@@ -273,38 +273,38 @@ impl ClientBuilder {
         self
     }
 
-    /// What this builder does that is looser than the defaults, one line each; an empty list is
-    /// the strict configuration. It gathers the settings, the failover, the trust and the TLS
+    /// What this builder does that is different from the defaults, one line each; an empty list is
+    /// the defaults. It gathers the settings, the failover, the trust and the TLS
     /// given, the origin login policy and the connector's. A transport of your own is its own
-    /// to report; a raw `proxy_tls` configuration cannot say what it loosens.
+    /// to report; a raw `proxy_tls` configuration cannot say how it differs from the defaults.
     #[must_use]
     pub fn non_defaults(&self) -> Vec<String> {
-        let mut loose = self.settings.non_defaults();
-        loose.extend(self.adapter.non_defaults());
+        let mut differing = self.settings.non_defaults();
+        differing.extend(self.adapter.non_defaults());
         if matches!(self.trust, Some(Trust::Disabled)) {
-            loose.push("trust(Disabled): certificates are not verified".to_string());
+            differing.push("trust(Disabled): certificates are not verified".to_string());
         }
         if let Some(tls) = &self.tls {
-            loose.extend(crate::adapter::tls_non_defaults(tls));
+            differing.extend(crate::adapter::tls_non_defaults(tls));
         }
         if let Some(auth) = &self.origin_auth {
-            loose.extend(auth.non_defaults());
+            differing.extend(auth.non_defaults());
         }
         if let Some(connector) = &self.connector {
-            loose.extend(connector.non_defaults());
+            differing.extend(connector.non_defaults());
         }
-        loose
+        differing
     }
 
     /// Whether a token may be sent over plain `http:` to a host that is not loopback (default:
-    /// no; weaker, and listed by the settings' `non_defaults()`).
+    /// no; listed by the settings' `non_defaults()`).
     pub fn token_plain_http(mut self, allow: bool) -> Self {
         self.settings.tokens.plain_http = allow;
         self
     }
 
     /// Whether a token kept for a host is sent to every port of it (default: only the scheme's
-    /// default port, and a `host:port` entry for another; weaker, and listed by the settings'
+    /// default port, and a `host:port` entry for another; listed by the settings'
     /// `non_defaults()`).
     pub fn token_any_port(mut self, allow: bool) -> Self {
         self.settings.tokens.any_port = allow;
@@ -570,7 +570,7 @@ impl Client {
         &self.inner.settings
     }
 
-    /// What the client was built to do that is looser than the defaults, as
+    /// What the client was built to do that is different from the defaults, as
     /// [`ClientBuilder::non_defaults`] listed it.
     #[must_use]
     pub fn non_defaults(&self) -> Vec<String> {
