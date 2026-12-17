@@ -236,7 +236,7 @@ Tests read `COQUI_SSLCONTEXT_TEST_PKCS11`, `COQUI_SSLCONTEXT_TEST_CNG` and
   counts only a certificate the leaf chains to (the leaf itself, or an issuer the server sent).
 - `Selector::system()` and the default `TlsBuilder` use `Pin::Keystore`, which may show a dialog; pass
   `Pin::None` for a client that must never wait.
-- Strict X.509 verification is always on; a lax verifier and TLS 1.3 post-handshake client
+- X.509 verification is always on; a verifier that skips checks and TLS 1.3 post-handshake client
   authentication are not available (rustls does not implement them).
 - Windows PIN entry for CNG keys goes through `NCRYPT_PIN_PROPERTY`; it is unverified against a real
   smart card in this crate's tests. The macOS keystore, keychain-file and plist code is compiled and

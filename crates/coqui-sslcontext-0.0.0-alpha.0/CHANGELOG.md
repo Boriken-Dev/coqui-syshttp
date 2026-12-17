@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Wording: a setting off its default is "non-default", not a weakening; test names say so.
+
 ### Fixed
 
 - An encrypted PKCS#8 key asking for more key derivation work than `KeySettings` allows (10 000 000

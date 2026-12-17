@@ -1,4 +1,4 @@
-# coqui-proxy/. at d96239125f6d3a27bbeddf2c04de5a31be1e89fa, with what it inherits written out.
+# coqui-proxy/. at 91191c86ac4bf093dcfa721131b572f3a75ec3e6, with what it inherits written out.
 [package]
 name = "coqui-proxy"
 version = "0.0.0-alpha.0"
@@ -39,7 +39,7 @@ default-features = false
 features = ["std"]
 [dependencies.coqui-net-acl]
 git = "https://github.com/Boriken-Dev/coqui-net-acl"
-rev = "839435acc29b76ec0190b7099f870863313d3fcd"
+rev = "7c0698359da28a177a159d0f25e25ed0ae5eae7c"
 [dependencies.boa_engine]
 version = "0.21"
 optional = true
