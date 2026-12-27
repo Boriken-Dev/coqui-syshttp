@@ -50,7 +50,14 @@ fn the_root_is_syshttp_home_else_the_platform_state_directory() {
     assert!(default_root(&none).ends_with("syshttp"));
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "macos")]
+#[test]
+fn the_default_root_is_the_application_support_folder() {
+    let root = default_root(&env(&[("XDG_STATE_HOME", "/state")]));
+    assert!(root.ends_with("Library/Application Support/syshttp"));
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
 #[test]
 fn the_default_root_follows_xdg_state_home() {
     let xdg = default_root(&env(&[("XDG_STATE_HOME", "/state")]));
