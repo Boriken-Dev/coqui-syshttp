@@ -55,7 +55,7 @@ json = ["session", "dep:serde", "dep:serde_json"]
 session-reqwest = ["session", "reqwest", "reqwest/cookies"]
 
 [dependencies]
-coqui-proxy = { git = "https://github.com/Boriken-Dev/coqui-proxy", rev = "45ebebb28061c7c50657072eff48eef54ed9823a" }
+coqui-proxy = { git = "https://github.com/Boriken-Dev/coqui-proxy", rev = "273179c67a70b40654cc133637b70fe2437da710" }
 coqui-sslcontext = { git = "https://github.com/Boriken-Dev/coqui-sslcontext", rev = "43df03bda546546e216108db4b69ae004823a8f8", optional = true }
 # Error boilerplate.
 thiserror = "2"
