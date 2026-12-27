@@ -19,7 +19,6 @@ use ::hyper::rt::{Read, ReadBufCursor, Write};
 use hyper_util::client::legacy::Client;
 use hyper_util::client::legacy::connect::{Connected, Connection as HyperConnection};
 use hyper_util::rt::{TokioExecutor, TokioIo};
-use rustls::pki_types::ServerName;
 
 use crate::{AdapterSettings, Error};
 use coqui_proxy::asynch::Connection;
@@ -246,7 +245,7 @@ pub struct Stream {
 
 enum Io {
     Plain(TokioIo<Connection>),
-    Tls(Box<TokioIo<tokio_rustls::client::TlsStream<Connection>>>),
+    Tls(Box<TokioIo<crate::stream::TlsStream>>),
 }
 
 impl core::fmt::Debug for Stream {
@@ -344,16 +343,7 @@ impl tower_service::Service<Uri> for HttpsConnector {
                 });
             }
             let host = host.ok_or(coqui_proxy::Error::Parse("url: it has no host"))?;
-            let name = ServerName::try_from(host.clone()).map_err(|_| {
-                Error::Http(crate::Reason::new("the host is not a valid server name"))
-            })?;
-            // The keystore may ask for a PIN: keep that off the runtime's workers.
-            let config = tokio::task::spawn_blocking(move || tls.client_config(&host))
-                .await
-                .map_err(std::io::Error::other)??;
-            let stream = tokio_rustls::TlsConnector::from(config)
-                .connect(name, connection)
-                .await?;
+            let stream = crate::stream::over(&host, &tls, connection).await?;
             let h2 = stream.get_ref().1.alpn_protocol() == Some(b"h2");
             Ok(Stream {
                 io: Io::Tls(Box::new(TokioIo::new(stream))),

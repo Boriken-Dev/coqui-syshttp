@@ -49,6 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `stream::Dialer` (feature `stream`): an encrypted connection through the system's proxy for a protocol of the caller's,
+  and a look at a server's certificate on the same way. The `hyper` connector is built on it.
 - `reqwest` failover: with `failover` on (the default) the builder starts a `coqui_proxy::relay` on the
   caller's Tokio runtime and gives `reqwest` that loopback proxy and its random credential as its only proxy, so
   `failover`, `bad_proxy_ttl`, SOCKS 4, Negotiate and NTLM login and the connector's reply limits apply; the relay

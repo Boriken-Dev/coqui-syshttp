@@ -19,7 +19,8 @@ own `AGENTS.md`:
 | `tls` | `coqui-sslcontext` with `system`, `coqui-proxy/tls` | the `tls` module; `https:` proxies and PAC locations | off |
 | `pkcs11` | `tls`, `coqui-sslcontext/pkcs11` | client certificates on PKCS #11 tokens | off |
 | `ureq` | `tls`, `ureq` 3.5, `rustls` | the `ureq` module and `agent()` | off |
-| `hyper` | `tls`, `coqui-proxy/hyper`, `hyper`, `hyper-util`, `tokio`, `tokio-rustls`, `tower-service` | the `hyper` module: `client()` | off |
+| `stream` | `tls`, `coqui-proxy/tokio`, `rustls`, `tokio`, `tokio-rustls` | the `stream` module: `Dialer` | off |
+| `hyper` | `stream`, `coqui-proxy/hyper`, `hyper`, `hyper-util`, `tower-service` | the `hyper` module: `client()` | off |
 | `reqwest` | `tls`, `coqui-proxy/relay`, `reqwest` 0.13 (no TLS backend of its own, `socks`), `rustls`, `tracing`, `tokio` (the runtime handle) | the `reqwest` module: `client()` | off |
 | `reqwest-blocking` | `reqwest`, `reqwest/blocking`, `coqui-proxy/relay-blocking` | the `reqwest::blocking` module: `client()` | off |
 | `psl` | `psl` (the Public Suffix List as Rust source) | a cookie `Domain` naming a public suffix is refused; `session` turns it on | off |
@@ -90,6 +91,23 @@ and `adapter_settings(AdapterSettings)`. Failover is only for connecting: once a
 the caller's. Each builder's `non_defaults()` also lists what the `Tls` (key log, `Trust::Disabled`), the connector
 (`Negotiate::plain_http`) and, in the session layer, the origin login policy it was given set off their defaults; the `reqwest`
 builders take a raw `rustls::ClientConfig` (`tls_config`), which cannot say how it differs from the defaults, so it is not inspected.
+
+## Module `stream` (feature `stream`)
+
+```rust
+pub type TlsStream = tokio_rustls::client::TlsStream<coqui_proxy::asynch::Connection>;   // AsyncRead + AsyncWrite
+Dialer::new() -> Dialer                                       // Resolver::system(), ProxyConnector::default(), 20 s
+Dialer::{with_resolver(Resolver), with_connector(ProxyConnector), with_handshake_timeout(Duration)} -> Dialer
+Dialer::{resolver() -> &Resolver, connector() -> &ProxyConnector}      // for an HTTP client that goes the same way
+Dialer::connect(&self, host, port, &Arc<Tls>) -> Result<TlsStream, Error>   // async
+Dialer::look(&self, host, port, &Tls) -> Result<tls::Shown, Error>          // async; sends nothing
+```
+
+For a protocol that is not an HTTP client's, such as a WebSocket: the way is the one a browser would take to
+`https://host:port/`, a proxy's tunnel among it. `look` answers the server's certificate and what the trust of the `Tls`
+has against it, for a person to decide; go on with `Trust::Certificate(shown.certificate)`. An untrusted certificate in
+`connect` and a handshake that took too long are `Error::Proxy(Io)`. An IPv6 host is taken with or without brackets. Needs
+a Tokio runtime.
 
 ## Module `hyper` (feature `hyper`)
 

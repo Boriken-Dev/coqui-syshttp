@@ -48,7 +48,7 @@ impl AdapterSettings {
 
 /// The lines a [`Tls`](coqui_sslcontext::Tls) gives for what it does that is different from the
 /// defaults, in the words the other `non_defaults()` use.
-#[cfg(feature = "tls")]
+#[cfg(any(feature = "hyper", feature = "ureq"))]
 pub(crate) fn tls_non_defaults(
     tls: &coqui_sslcontext::Tls,
 ) -> alloc::vec::Vec<alloc::string::String> {

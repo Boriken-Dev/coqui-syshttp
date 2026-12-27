@@ -704,6 +704,21 @@ pub fn coqui_syshttp::session::peer_text(&str, usize) -> alloc::string::String
 pub fn coqui_syshttp::session::retry_after(&coqui_syshttp::session::Headers, std::time::SystemTime) -> core::option::Option<core::time::Duration>
 pub fn coqui_syshttp::session::split_userinfo(&str) -> (alloc::string::String, core::option::Option<(alloc::string::String, coqui_proxy::proxy::Secret)>)
 pub type coqui_syshttp::session::BoxError = alloc::boxed::Box<(dyn core::error::Error + core::marker::Send + core::marker::Sync)>
+pub mod coqui_syshttp::stream
+pub struct coqui_syshttp::stream::Dialer
+impl coqui_syshttp::stream::Dialer
+pub const coqui_syshttp::stream::Dialer::DEFAULT_HANDSHAKE_TIMEOUT: core::time::Duration
+pub async fn coqui_syshttp::stream::Dialer::connect(&self, &str, u16, &alloc::sync::Arc<coqui_sslcontext::client::Tls>) -> core::result::Result<coqui_syshttp::stream::TlsStream, coqui_syshttp::Error>
+pub fn coqui_syshttp::stream::Dialer::connector(&self) -> &coqui_proxy::connect::ProxyConnector
+pub async fn coqui_syshttp::stream::Dialer::look(&self, &str, u16, &coqui_sslcontext::client::Tls) -> core::result::Result<coqui_sslcontext::look::Shown, coqui_syshttp::Error>
+pub fn coqui_syshttp::stream::Dialer::new() -> Self
+pub fn coqui_syshttp::stream::Dialer::resolver(&self) -> &coqui_proxy::resolver::Resolver
+pub fn coqui_syshttp::stream::Dialer::with_connector(self, coqui_proxy::connect::ProxyConnector) -> Self
+pub fn coqui_syshttp::stream::Dialer::with_handshake_timeout(self, core::time::Duration) -> Self
+pub fn coqui_syshttp::stream::Dialer::with_resolver(self, coqui_proxy::resolver::Resolver) -> Self
+impl core::default::Default for coqui_syshttp::stream::Dialer
+pub fn coqui_syshttp::stream::Dialer::default() -> Self
+pub type coqui_syshttp::stream::TlsStream = tokio_rustls::client::TlsStream<coqui_proxy::connect::asynch::Connection>
 pub mod coqui_syshttp::ureq
 pub struct coqui_syshttp::ureq::AgentBuilder
 impl coqui_syshttp::ureq::AgentBuilder

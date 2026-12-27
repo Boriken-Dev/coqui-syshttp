@@ -50,7 +50,8 @@ feature:
 | `tls` | `coqui-sslcontext` (with its `system` feature), `coqui-proxy/tls` | the `tls` module, `https:` proxies and PAC locations |
 | `pkcs11` | `tls`, `coqui-sslcontext/pkcs11` | client certificates on smart cards and tokens |
 | `ureq` | `tls`, `ureq` 3 | the `ureq` module and `agent()` |
-| `hyper` | `tls`, `coqui-proxy/hyper`, `hyper-util`, `tokio-rustls` | the `hyper` module and `hyper::client()` |
+| `stream` | `tls`, `coqui-proxy/tokio`, `tokio-rustls` | `stream::Dialer`: an encrypted connection through the proxy for a protocol of your own |
+| `hyper` | `stream`, `coqui-proxy/hyper`, `hyper-util` | the `hyper` module and `hyper::client()` |
 | `reqwest` | `tls`, `coqui-proxy/relay`, `reqwest` 0.13 | the `reqwest` module and `reqwest::client()` |
 | `reqwest-blocking` | `reqwest`, `reqwest/blocking`, `coqui-proxy/relay-blocking` | `reqwest::blocking::client()`, failover through a relay with no Tokio of its own |
 | `psl` | `psl` | the Public Suffix List, to refuse a cookie `Domain` that is a shared suffix (`session` turns it on) |
@@ -134,6 +135,7 @@ name. `ureq` sends the standard methods only, so a `PROPFIND` needs a transport 
 | `auth`, `system`, `pac` | coqui-proxy's modules (`pac` behind its feature) |
 | `tls` | the whole coqui-sslcontext crate (feature `tls`) |
 | `ureq` | `AgentBuilder`, `OriginAgent` (feature `ureq`) |
+| `stream` | `Dialer`: `connect()` and `look()`, what is wrong with a server's certificate (feature `stream`) |
 | `hyper` | `client()`, `Builder`, `HttpsConnector` (feature `hyper`) |
 | `reqwest` | `client()`, `Builder`, `builder_from` (feature `reqwest`, the last with `session-reqwest`) |
 | `reqwest::blocking` | `client()`, `Builder` for `reqwest::blocking::Client` (feature `reqwest-blocking`) |
