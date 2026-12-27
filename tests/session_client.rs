@@ -1435,3 +1435,29 @@ fn a_refused_redirect_shows_its_target_cut_to_the_peer_text_limit() {
     let narrow = message(20);
     assert!(!narrow.contains(&"p".repeat(30)), "{narrow}");
 }
+
+/// In a process of its own, since the store's place is read from the environment.
+#[cfg(all(unix, not(target_vendor = "apple"), not(target_os = "android")))]
+#[test]
+fn plain_http_needs_no_certificate_store() {
+    const CHILD: &str = "COQUI_SYSHTTP_TEST_WITHOUT_A_STORE";
+    if std::env::var_os(CHILD).is_none() {
+        let child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "plain_http_needs_no_certificate_store"])
+            .env(CHILD, "1")
+            .env("SSL_CERT_FILE", "/nonexistent/roots.pem")
+            .env("SSL_CERT_DIR", "/nonexistent")
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&child.stdout);
+        assert!(child.status.success(), "{said}");
+        assert!(said.contains("1 passed"), "{said}");
+        return;
+    }
+    let server = echo();
+    let response = client()
+        .request(Method::GET, server.url("/a"))
+        .send()
+        .unwrap();
+    assert_eq!(response.status(), 200);
+}
