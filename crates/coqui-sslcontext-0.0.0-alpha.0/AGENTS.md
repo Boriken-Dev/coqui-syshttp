@@ -44,7 +44,22 @@ dropped) and remembers the choice per host; an empty host is the host-blind conf
 `Trust` (non_exhaustive): `System` (default; OS verifier), `Roots(Vec<CertificateDer>)` (replaces
 system trust), `Bundle(PathBuf)` (a PEM file, or every file of a directory, read at `build()`),
 `Disabled` (listed by `non_defaults()`), `Pinned(Pins)` (a self-signed peer whose key is pinned; the
-name and validity are still checked). `Trust::roots_from_pem(&[u8]) -> Result<Trust, Error>`.
+name and validity are still checked), `Certificate(CertificateDer)` (this very certificate, whatever its
+name and dates say). `Trust::roots_from_pem(&[u8]) -> Result<Trust, Error>`.
+
+### Asking a person about a certificate
+
+```rust
+Tls::look(&self) -> Result<(Arc<ClientConfig>, Look), Error>     // for one connection
+Look::shown(&self) -> Option<Shown>                              // None until the handshake has ended
+struct Shown { certificate: CertificateDer<'static>, problem: Option<Problem> }   // non_exhaustive
+enum Problem { UnknownIssuer, Expired, NotValidYet, WrongName, Revoked, Other(Reason) }   // non_exhaustive; Display finishes "...: it has expired"
+```
+
+The handshake of a look ends whatever the trust has against the certificate, so **send nothing before
+`shown()` was judged**. The server has proved that it holds the certificate's key; no client certificate
+is offered and no session is resumed. Go on over the same connection, or make later ones with
+`Trust::Certificate(shown.certificate)`.
 
 `ClientCertificates` (non_exhaustive): `None`, `System` (default: `Selector::system`, a browser's
 choice), `Selector(Arc<Selector>)`, `Identity(Identity)` (sent whatever the server asks),

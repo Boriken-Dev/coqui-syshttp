@@ -162,6 +162,17 @@ pub coqui_sslcontext::PinPurpose::PerSignature
 pub coqui_sslcontext::PinPurpose::Sign
 impl coqui_sslcontext::PinPurpose
 pub fn coqui_sslcontext::PinPurpose::as_str(self) -> &'static str
+#[non_exhaustive] pub enum coqui_sslcontext::Problem
+pub coqui_sslcontext::Problem::Expired
+pub coqui_sslcontext::Problem::NotValidYet
+pub coqui_sslcontext::Problem::Other(coqui_sslcontext::Reason)
+pub coqui_sslcontext::Problem::Revoked
+pub coqui_sslcontext::Problem::UnknownIssuer
+pub coqui_sslcontext::Problem::WrongName
+impl core::convert::From<&rustls::error::Error> for coqui_sslcontext::Problem
+pub fn coqui_sslcontext::Problem::from(&rustls::error::Error) -> Self
+impl core::fmt::Display for coqui_sslcontext::Problem
+pub fn coqui_sslcontext::Problem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 #[non_exhaustive] pub enum coqui_sslcontext::TlsVersion
 pub coqui_sslcontext::TlsVersion::Tls12
 pub coqui_sslcontext::TlsVersion::Tls13
@@ -171,6 +182,7 @@ impl core::fmt::Display for coqui_sslcontext::TlsVersion
 pub fn coqui_sslcontext::TlsVersion::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 #[non_exhaustive] pub enum coqui_sslcontext::Trust
 pub coqui_sslcontext::Trust::Bundle(std::path::PathBuf)
+pub coqui_sslcontext::Trust::Certificate(rustls_pki_types::CertificateDer<'static>)
 pub coqui_sslcontext::Trust::Disabled
 pub coqui_sslcontext::Trust::Pinned(coqui_sslcontext::Pins)
 pub coqui_sslcontext::Trust::Roots(alloc::vec::Vec<rustls_pki_types::CertificateDer<'static>>)
@@ -326,6 +338,11 @@ pub fn coqui_sslcontext::LeafBuilder<'_>::common_name(self, impl core::convert::
 pub fn coqui_sslcontext::LeafBuilder<'_>::issue(self) -> core::result::Result<coqui_sslcontext::IssuedCertificate, coqui_sslcontext::Error>
 pub fn coqui_sslcontext::LeafBuilder<'_>::key_type(self, coqui_sslcontext::KeyType) -> Self
 pub fn coqui_sslcontext::LeafBuilder<'_>::validity(self, core::time::Duration) -> Self
+pub struct coqui_sslcontext::Look(_)
+impl coqui_sslcontext::Look
+pub fn coqui_sslcontext::Look::shown(&self) -> core::option::Option<coqui_sslcontext::Shown>
+impl core::fmt::Debug for coqui_sslcontext::Look
+pub fn coqui_sslcontext::Look::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct coqui_sslcontext::NonDefault
 pub coqui_sslcontext::NonDefault::default: &'static str
 pub coqui_sslcontext::NonDefault::setting: &'static str
@@ -455,10 +472,14 @@ pub fn coqui_sslcontext::ServerTlsBuilder::maximum_version(self, coqui_sslcontex
 pub fn coqui_sslcontext::ServerTlsBuilder::minimum_version(self, coqui_sslcontext::TlsVersion) -> Self
 pub fn coqui_sslcontext::ServerTlsBuilder::non_defaults(&self) -> alloc::vec::Vec<coqui_sslcontext::NonDefault>
 pub fn coqui_sslcontext::ServerTlsBuilder::settings(self, coqui_sslcontext::TlsSettings) -> Self
+#[non_exhaustive] pub struct coqui_sslcontext::Shown
+pub coqui_sslcontext::Shown::certificate: rustls_pki_types::CertificateDer<'static>
+pub coqui_sslcontext::Shown::problem: core::option::Option<coqui_sslcontext::Problem>
 pub struct coqui_sslcontext::Tls
 impl coqui_sslcontext::Tls
 pub fn coqui_sslcontext::Tls::builder() -> coqui_sslcontext::TlsBuilder
 pub fn coqui_sslcontext::Tls::client_config(&self, &str) -> core::result::Result<alloc::sync::Arc<rustls::client::client_conn::ClientConfig>, coqui_sslcontext::Error>
+pub fn coqui_sslcontext::Tls::look(&self) -> core::result::Result<(alloc::sync::Arc<rustls::client::client_conn::ClientConfig>, coqui_sslcontext::Look), coqui_sslcontext::Error>
 pub fn coqui_sslcontext::Tls::non_defaults(&self) -> alloc::vec::Vec<coqui_sslcontext::NonDefault>
 pub fn coqui_sslcontext::Tls::selector(&self) -> core::option::Option<&alloc::sync::Arc<coqui_sslcontext::Selector>>
 pub fn coqui_sslcontext::Tls::settings(&self) -> &coqui_sslcontext::TlsSettings

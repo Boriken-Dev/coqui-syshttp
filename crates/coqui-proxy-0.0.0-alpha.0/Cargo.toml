@@ -1,4 +1,4 @@
-# coqui-proxy/. at 273179c67a70b40654cc133637b70fe2437da710, with what it inherits written out.
+# coqui-proxy/. at 3fc56a4da42636f7de285ed480aa34bbfee1c7ee, with what it inherits written out.
 [package]
 name = "coqui-proxy"
 version = "0.0.0-alpha.0"

@@ -30,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `Tls::look` for one connection that ends its handshake whatever is wrong with the server's certificate
+  and says what (`Look`, `Shown`, `Problem`), so a person can decide, and `Trust::Certificate` for the
+  one that was accepted.
 - `CertificatePolicy` and `CertificateChoice` (`None`, `Default`, `First`, `Pin`): the caller's rule per
   server host, set with `SelectorBuilder::policy` or `TlsBuilder::certificate_policy`.
 - Client configurations that follow the system (`Tls`, `TlsBuilder`, `client_config`): OS trust,

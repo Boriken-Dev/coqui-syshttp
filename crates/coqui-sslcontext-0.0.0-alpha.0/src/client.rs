@@ -20,6 +20,7 @@ use rustls::{ClientConfig, DigitallySignedStruct, RootCertStore, SignatureScheme
 use crate::error::{Error, Reason};
 use crate::identity::Identity;
 use crate::keylog::key_log;
+use crate::look::{ExactVerifier, Look, LookingVerifier};
 use crate::pin::Pin;
 use crate::pins::{PinnedLeafVerifier, PinningVerifier, Pins};
 use crate::select::{CertificatePolicy, IdentityQuery, Selector, sole_candidate_non_default};
@@ -43,6 +44,9 @@ pub enum Trust {
     /// Only a server whose certificate carries one of these public keys, with no chain to a root:
     /// for a self-signed peer. The name and the validity period are still checked.
     Pinned(Pins),
+    /// Only a server that shows this very certificate, whatever its name and dates say: one that a
+    /// person accepted after a [`Tls::look`]. A renewed certificate is another one.
+    Certificate(CertificateDer<'static>),
 }
 
 impl Trust {
@@ -269,6 +273,10 @@ impl TlsBuilder {
                     algorithms: provider.signature_verification_algorithms,
                 })
             }
+            Trust::Certificate(certificate) => Arc::new(ExactVerifier {
+                certificate: certificate.clone(),
+                algorithms: provider.signature_verification_algorithms,
+            }),
         };
         let verifier: Arc<dyn ServerCertVerifier> = match self.pins.clone() {
             Some(pins) if pins.is_empty() => {
@@ -325,7 +333,7 @@ pub(crate) fn trust_roots(trust: &Trust) -> Result<RootCertStore, Error> {
         Trust::Roots(roots) => roots.clone(),
         Trust::Bundle(path) => bundle_roots(path)?,
         Trust::System => rustls_native_certs::load_native_certs().certs,
-        Trust::Disabled | Trust::Pinned(_) => Vec::new(),
+        Trust::Disabled | Trust::Pinned(_) | Trust::Certificate(_) => Vec::new(),
     };
     let mut store = RootCertStore::empty();
     let (added, _ignored) = store.add_parsable_certificates(roots);
@@ -509,6 +517,38 @@ impl Tls {
         }
         configs.push_back((key, Arc::clone(&config)));
         Ok(config)
+    }
+
+    /// The configuration for one connection that looks at a server's certificate, and what that
+    /// connection finds.
+    ///
+    /// The handshake ends whatever this trust has against the certificate, so **nothing may be sent
+    /// before [`Look::shown`] was judged**. That the server holds the certificate's key is always
+    /// checked. No client certificate is offered.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Tls`] when the configuration cannot be built.
+    pub fn look(&self) -> Result<(Arc<ClientConfig>, Look), Error> {
+        let look = Look::default();
+        let verifier = LookingVerifier {
+            inner: Arc::clone(&self.verifier),
+            look: look.clone(),
+            algorithms: self.provider.signature_verification_algorithms,
+        };
+        let mut config = ClientConfig::builder_with_provider(Arc::clone(&self.provider))
+            .with_protocol_versions(&self.versions)
+            .map_err(|error| Error::Tls(Reason::new(error.to_string())))?
+            .dangerous()
+            .with_custom_certificate_verifier(Arc::new(verifier))
+            .with_no_client_auth();
+        // A resumed session shows no certificate.
+        config.resumption = rustls::client::Resumption::disabled();
+        config.alpn_protocols.clone_from(&self.alpn);
+        if let Some(log) = &self.key_log {
+            config.key_log = Arc::clone(log);
+        }
+        Ok((Arc::new(config), look))
     }
 }
 
