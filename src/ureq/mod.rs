@@ -12,6 +12,7 @@ use core::net::{IpAddr, Ipv4Addr, SocketAddr};
 use core::time::Duration;
 use std::io::{self, Read, Write};
 use std::net::TcpStream;
+use std::time::Instant;
 
 use rustls::pki_types::ServerName;
 use rustls::{ClientConnection, StreamOwned};
@@ -298,6 +299,53 @@ impl Write for Io {
     }
 }
 
+/// A stream whose reads can be given a time limit.
+trait TimedRead: Read {
+    fn set_read_timeout(&self, wait: Option<Duration>) -> io::Result<()>;
+}
+
+impl TimedRead for Io {
+    fn set_read_timeout(&self, wait: Option<Duration>) -> io::Result<()> {
+        self.socket().set_read_timeout(wait)
+    }
+}
+
+/// Reads what has come into `input`, waiting at most `wait`; `reason` names the timeout that ran
+/// out.
+fn read_within(
+    stream: &mut impl TimedRead,
+    input: &mut [u8],
+    wait: Option<Duration>,
+    reason: ureq::Timeout,
+) -> Result<usize, ureq::Error> {
+    let started = Instant::now();
+    stream.set_read_timeout(wait)?;
+    loop {
+        match stream.read(input) {
+            // Linux does not restart a read with a timeout after a signal or a stop: go on for what is left of it.
+            // Without a timeout the interruption is the caller's, as in `ureq`'s own TCP transport.
+            Err(error) if error.kind() == io::ErrorKind::Interrupted && wait.is_some() => {
+                let left = wait.unwrap_or_default().saturating_sub(started.elapsed());
+                if left.is_zero() {
+                    return Err(ureq::Error::Timeout(reason));
+                }
+                stream.set_read_timeout(Some(left))?;
+            }
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
+                ) =>
+            {
+                return Err(ureq::Error::Timeout(reason));
+            }
+            // A server that closes TLS without a close_notify has still sent what it sent.
+            Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => return Ok(0),
+            other => return other.map_err(ureq::Error::Io),
+        }
+    }
+}
+
 /// A connection, however it was made, as `ureq` reads and writes it.
 struct StreamTransport {
     io: Io,
@@ -351,23 +399,9 @@ impl Transport for StreamTransport {
 
     fn await_input(&mut self, timeout: NextTimeout) -> Result<bool, ureq::Error> {
         let timeout = left(timeout.for_read())?;
-        self.io
-            .socket()
-            .set_read_timeout(shorter(limit(timeout), self.read_wait))?;
+        let wait = shorter(limit(timeout), self.read_wait);
         let input = self.buffers.input_append_buf();
-        let amount = match self.io.read(input) {
-            Err(error)
-                if matches!(
-                    error.kind(),
-                    io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
-                ) =>
-            {
-                return Err(ureq::Error::Timeout(timeout.reason));
-            }
-            // A server that closes TLS without a close_notify has still sent what it sent.
-            Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => 0,
-            other => other.map_err(ureq::Error::Io)?,
-        };
+        let amount = read_within(&mut self.io, input, wait, timeout.reason)?;
         self.buffers.input_appended(amount);
         Ok(amount > 0)
     }
@@ -572,5 +606,95 @@ fn shorter(first: Option<Duration>, second: Option<Duration>) -> Option<Duration
         (Some(a), Some(b)) => Some(a.min(b)),
         (a, None) => a,
         (None, b) => b,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core::cell::RefCell;
+
+    /// A stream whose first `interrupted` reads a signal interrupts, and which then has one byte.
+    struct Signalled {
+        interrupted: u32,
+        limits: RefCell<Vec<Option<Duration>>>,
+    }
+
+    impl Signalled {
+        fn new(interrupted: u32) -> Self {
+            Self {
+                interrupted,
+                limits: RefCell::new(Vec::new()),
+            }
+        }
+    }
+
+    impl Read for Signalled {
+        fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+            if self.interrupted > 0 {
+                self.interrupted -= 1;
+                // A signal comes after some of the wait has passed.
+                std::thread::sleep(Duration::from_millis(5));
+                return Err(io::ErrorKind::Interrupted.into());
+            }
+            buffer[0] = b'x';
+            Ok(1)
+        }
+    }
+
+    impl TimedRead for Signalled {
+        fn set_read_timeout(&self, wait: Option<Duration>) -> io::Result<()> {
+            self.limits.borrow_mut().push(wait);
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn an_interrupted_read_is_made_again_for_what_is_left() {
+        let wait = Duration::from_secs(30);
+        let mut stream = Signalled::new(1);
+        let mut input = [0; 8];
+        let amount = read_within(&mut stream, &mut input, Some(wait), ureq::Timeout::RecvBody);
+        assert_eq!(amount.unwrap(), 1);
+        let limits = stream.limits.into_inner();
+        assert_eq!(limits.len(), 2);
+        assert_eq!(limits[0], Some(wait));
+        assert!(limits[1].unwrap() < wait, "{limits:?}");
+    }
+
+    #[test]
+    fn reads_interrupted_until_the_time_is_over_end_as_a_timeout() {
+        let wait = Duration::from_millis(50);
+        // Far more interruptions than the wait has room for.
+        let mut stream = Signalled::new(2000);
+        let began = Instant::now();
+        let error = read_within(
+            &mut stream,
+            &mut [0; 8],
+            Some(wait),
+            ureq::Timeout::RecvBody,
+        )
+        .unwrap_err();
+        assert!(
+            matches!(error, ureq::Error::Timeout(ureq::Timeout::RecvBody)),
+            "{error}"
+        );
+        assert!(began.elapsed() >= wait);
+        assert!(stream.interrupted > 0);
+    }
+
+    #[test]
+    fn without_a_time_limit_the_interruption_is_the_callers() {
+        let error = read_within(
+            &mut Signalled::new(1),
+            &mut [0; 8],
+            None,
+            ureq::Timeout::RecvBody,
+        )
+        .unwrap_err();
+        assert!(
+            matches!(&error, ureq::Error::Io(io) if io.kind() == io::ErrorKind::Interrupted),
+            "{error}"
+        );
     }
 }

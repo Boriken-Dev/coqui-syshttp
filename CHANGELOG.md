@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A `ureq` read over plain `http:` that a signal or a stop interrupts, which Linux does not restart when the read has
+  a time limit, goes on for what is left of the limit instead of failing the request.
 - A jar token is sent only over `https:` or to a loopback host, and only to the port it is kept for (the host's entry
   serves the scheme's default port, `host:port` another one). `TokenSettings::{plain_http, any_port}` and
   `ClientBuilder::{token_plain_http, token_any_port}` lift either rule and are listed by
