@@ -757,7 +757,10 @@ fn a_dropped_connection_is_retried_and_a_wait_follows_retry_after_up_to_the_cap(
 
 #[test]
 fn a_timeout_is_not_retried_and_the_deadline_bounds_the_whole_request() {
-    let server = Server::start(|_| Reply::ok("late").delay(Duration::from_secs(4)));
+    let server = Server::start(|request| match request.target.as_str() {
+        "/after" => Reply::ok("after"),
+        _ => Reply::ok("late").delay(Duration::from_secs(4)),
+    });
     let started = std::time::Instant::now();
     let error = builder()
         .timeout(
@@ -771,7 +774,12 @@ fn a_timeout_is_not_retried_and_the_deadline_bounds_the_whole_request() {
         .unwrap_err();
     assert!(error.is_timeout(), "{error}");
     assert!(started.elapsed() < Duration::from_secs(3));
-    assert_eq!(server.log().len(), 1, "a timeout is not retried");
+    // The server may read the late request only after the client gave up, but it accepts connections in order.
+    client()
+        .request(Method::GET, server.url("/after"))
+        .send()
+        .unwrap();
+    assert_eq!(server.connections(), 2, "a timeout is not retried");
 
     let started = std::time::Instant::now();
     let error = builder()
