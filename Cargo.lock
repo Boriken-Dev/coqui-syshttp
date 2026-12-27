@@ -473,7 +473,7 @@ source = "git+https://github.com/Boriken-Dev/coqui-net-acl?rev=7c0698359da28a177
 [[package]]
 name = "coqui-proxy"
 version = "0.0.0-alpha.0"
-source = "git+https://github.com/Boriken-Dev/coqui-proxy?rev=91191c86ac4bf093dcfa721131b572f3a75ec3e6#91191c86ac4bf093dcfa721131b572f3a75ec3e6"
+source = "git+https://github.com/Boriken-Dev/coqui-proxy?rev=45ebebb28061c7c50657072eff48eef54ed9823a#45ebebb28061c7c50657072eff48eef54ed9823a"
 dependencies = [
  "base64 0.22.1",
  "boa_engine",
